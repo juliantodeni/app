@@ -27,10 +27,7 @@ jobs:
       run: |
         cd dev/go_web_app
         go build -v ./...
-
-    - name: Setup Docker Buildx
-      uses: docker/setup-buildx-action@v3
-
+        
   release:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -54,7 +51,8 @@ jobs:
             type=ref,event=branch
             type=ref,event=tag
             type=sha
-
+    - name: Setup Docker Buildx
+      uses: docker/setup-buildx-action@v3
     - name: Build and push Docker images
       uses: docker/build-push-action@v6.18.0
       with:
