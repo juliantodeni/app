@@ -5,6 +5,9 @@ on:
     branches: [main]
   push:
     branches: [main]
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,18 +22,78 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v6
         with:
-          go-version: "1.25.2"
+          go-version-file: dev/go_web_app/go.mod
+          cache-dependency-path: dev/go_web_app/go.mod
 
-      - name: Test Go app
-        run: go test ./...
+      - name: Check Go formatting
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            printf 'These Go files need gofmt:\n%s\n' "$unformatted"
+            exit 1
+          fi
+        working-directory: dev/go_web_app
+
+      - name: Run go vet
+        run: go vet ./...
+        working-directory: dev/go_web_app
+
+      - name: Run tests with race detector and coverage
+        run: go test -race -coverprofile=coverage.out -covermode=atomic ./...
         working-directory: dev/go_web_app
 
       - name: Build Go app
         run: go build -v ./...
         working-directory: dev/go_web_app
 
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout app repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: dev/go_web_app/go.mod
+          cache-dependency-path: dev/go_web_app/go.mod
+
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v10.0.0
+        with:
+          version: v2.16.0
+          working-directory: dev/go_web_app
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout app repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: dev/go_web_app/go.mod
+          cache-dependency-path: dev/go_web_app/go.mod
+
+      - name: Install pinned security scanners
+        working-directory: dev/go_web_app
+        run: |
+          tool_bin="$(go env GOPATH)/bin"
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          go install github.com/securego/gosec/v2/cmd/gosec@v2.31.0
+          echo "$tool_bin" >> "$GITHUB_PATH"
+
+      - name: Check for known Go vulnerabilities
+        run: govulncheck ./...
+        working-directory: dev/go_web_app
+
+      - name: Run Go security analysis
+        run: gosec ./...
+        working-directory: dev/go_web_app
+
   release:
-    needs: ci
+    needs: [ci, lint, security]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency:

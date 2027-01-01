@@ -4,7 +4,10 @@ app ci
 ## Production image release
 
 The workflow is located at `.github/workflows/ci.yml` and runs from the repository root.
-Pull requests to `main` run the Go checks. A push to `main` builds and pushes
+Pull requests to `main` run formatting, `go vet`, race-enabled tests with coverage,
+`golangci-lint`, `govulncheck`, `gosec`, and a build. Security scans also run
+weekly and can be started manually. A push to `main` publishes only after all
+checks pass, then builds and pushes
 `denyyulianto/test-deni` for AMD64 and ARM64, using `sha-<full commit SHA>` as the
 deployment tag. It also publishes `latest` as a convenience tag; production
 deployments use the immutable SHA tag.
@@ -16,7 +19,7 @@ these GitHub Actions values and secrets in this repository:
 - `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` for Docker Hub.
 - `INFRA_APP_ID` as an Actions variable. Use the GitHub App's **App ID**, not
   its Client ID.
-- `INFRA_APP_PRIVATE_KEY` as an Actions secret for a GitHub App installed on
+- `APP_PRIVATE_KEY` as an Actions secret for a GitHub App installed on
   `juliantodeni/infra` with Contents: write and Pull requests: write permissions.
 
 The App private key must never be committed to the repository.
