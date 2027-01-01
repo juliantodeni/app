@@ -1,5 +1,5 @@
 # Stage 1: Build the Go binary
-FROM golang:1.25 AS builder
+FROM golang:1.27.5 AS builder
 WORKDIR /app
 COPY . .
 # RUN go mod init myapp || true

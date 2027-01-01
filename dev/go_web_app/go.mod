@@ -1,3 +1,3 @@
 module go_web_app
 
-go 1.25.2
+go 1.27.5
